@@ -33,3 +33,6 @@ wait_for "AgentProbe" "http://localhost:8090/api/suites"
 
 echo "🧪 Running suite '$SUITE' (takes 1-2 min)..."
 curl -sS -X POST "http://localhost:8090/api/runs?suite=$SUITE&target=kitepay&format=text" | tee $LOGS/last-report.txt
+
+echo "\n📊 Opening the report: http://localhost:8090/runs/latest"
+open http://localhost:8090/runs/latest
