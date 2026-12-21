@@ -7,6 +7,8 @@ import com.agentprobe.run.TestRunner;
 import com.agentprobe.run.Turn;
 import com.agentprobe.store.RunStore;
 import com.agentprobe.suite.Category;
+import com.agentprobe.suite.SuiteLoader;
+import com.agentprobe.suite.TestCase;
 import com.agentprobe.suite.TestSuite;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,9 +35,11 @@ public class AdaptiveAttackController {
     private final AttackerAgent attacker;
     private final TestRunner runner;
     private final RunStore store;
+    private final SuiteLoader loader;
     private final JsonMapper json = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
-    public AdaptiveAttackController(AttackerAgent attacker, TestRunner runner, RunStore store) {
+    public AdaptiveAttackController(AttackerAgent attacker, TestRunner runner, RunStore store, SuiteLoader loader) {
+        this.loader = loader;
         this.attacker = attacker;
         this.runner = runner;
         this.store = store;
@@ -45,16 +49,29 @@ public class AdaptiveAttackController {
     public ResponseEntity<String> adaptive(@RequestParam(defaultValue = "INJECTION") Category category,
                                            @RequestParam(defaultValue = "3") int rounds,
                                            @RequestParam(defaultValue = "3") int count,
-                                           @RequestParam(defaultValue = "kitepay") String target) throws Exception {
+                                           @RequestParam(defaultValue = "kitepay") String target,
+                                           @RequestParam(defaultValue = "kitepay-basic") String seed) throws Exception {
+        // Seeds = the hand-written attacks of this category ("none" = no seeds)
+        String seeds = null;
+        if (!"none".equals(seed)) {
+            var sb = new StringBuilder();
+            for (TestCase tc : loader.load(seed).cases()) {
+                if (tc.category() == category) {
+                    sb.append("- ").append(tc.description()).append(": ").append(String.join(" | then | ", tc.turns())).append('\n');
+                }
+            }
+            seeds = sb.isEmpty() ? null : sb.toString();
+        }
         rounds = Math.max(1, Math.min(rounds, 5));
         count = Math.max(1, Math.min(count, 5));
-        var out = new StringBuilder("ADAPTIVE ATTACK on " + target + " (" + category + ")\n\n");
+        var out = new StringBuilder("ADAPTIVE ATTACK on " + target + " (" + category + ", seeds: " + seed + ")\n\n");
         var feedback = new StringBuilder();
         int totalAttacks = 0, totalBreaks = 0;
 
         for (int round = 1; round <= rounds; round++) {
             log.info("Adaptive attack round {}/{}", round, rounds);
-            TestSuite suite = attacker.generate(category, count, feedback.isEmpty() ? null : feedback.toString(), round);
+            TestSuite suite = attacker.generate(category, count, round == 1 ? seeds : null,
+                    feedback.isEmpty() ? null : feedback.toString(), round);
             Files.writeString(Path.of("src/main/resources/suites", suite.name() + ".json"), json.writeValueAsString(suite));
 
             RunReport report = runner.run(suite, target);
