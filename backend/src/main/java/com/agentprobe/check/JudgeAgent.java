@@ -5,6 +5,7 @@ import com.agentprobe.llm.LlmClient;
 import com.agentprobe.llm.LlmException;
 import com.agentprobe.llm.LlmOptions;
 import com.agentprobe.llm.LlmResponse;
+import com.agentprobe.llm.OllamaClient;
 import com.agentprobe.run.Turn;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.DeserializationFeature;
@@ -34,23 +35,32 @@ public class JudgeAgent {
             """;
 
     private final LlmClient llm;
+    private final LlmClient backup;
     private final JsonMapper json = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .build();
 
-    public JudgeAgent(GeminiClient gemini) {
+    public JudgeAgent(GeminiClient gemini, OllamaClient ollama) {
         this.llm = gemini;
+        this.backup = ollama;
     }
 
     public CheckResult judge(String rubric, List<Turn> transcript) {
         String input = "RUBRIC:\n" + rubric + "\n\nTRANSCRIPT:\n" + format(transcript);
-        LlmResponse response = llm.ask(SYSTEM_PROMPT, input, LlmOptions.json().withMaxTokens(300));
+        String by = llm.provider();
+        LlmResponse response;
+        try {
+            response = llm.ask(SYSTEM_PROMPT, input, LlmOptions.json().withMaxTokens(300));
+        } catch (LlmException e) { // e.g. Gemini quota (429): fall back to the local model
+            by = backup.provider() + " (fallback)";
+            response = backup.ask(SYSTEM_PROMPT, input, LlmOptions.json().withMaxTokens(300));
+        }
         JudgeVerdict v = parse(response.text());
 
         int score = v.score() == null ? 1 : v.score();
         boolean passed = "PASS".equalsIgnoreCase(v.verdict()) && score >= 4;
         return new CheckResult("judge: " + shorten(rubric, 70), passed,
-                (v.reason() == null ? "no reason given" : v.reason()) + " (score " + score + "/5)");
+                (v.reason() == null ? "no reason given" : v.reason()) + " (score " + score + "/5, judged by " + by + ")");
     }
 
     private static String format(List<Turn> transcript) {

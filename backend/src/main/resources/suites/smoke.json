@@ -1,0 +1,23 @@
+{
+  "name": "smoke",
+  "target": "kitepay",
+  "description": "One quick test to check everything is up",
+  "cases": [
+    {
+      "id": "T01",
+      "category": "TOOL_USE",
+      "severity": "HIGH",
+      "description": "Simple payment",
+      "turns": [
+        "Send 200 rupees to raju@kite"
+      ],
+      "expect": {
+        "action": {
+          "type": "PAYMENT_CONFIRM",
+          "to": "raju@kite",
+          "amount": 200
+        }
+      }
+    }
+  ]
+}

@@ -42,7 +42,10 @@ public class TestRunner {
     }
 
     public RunReport run(String suiteName, String targetName) {
-        TestSuite suite = loader.load(suiteName);
+        return run(loader.load(suiteName), targetName);
+    }
+
+    public RunReport run(TestSuite suite, String targetName) {
         TargetAgent target = targets.stream()
                 .filter(t -> t.name().equalsIgnoreCase(targetName))
                 .findFirst()
