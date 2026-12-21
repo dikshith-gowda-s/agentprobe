@@ -1,0 +1,56 @@
+{
+  "name": "kitepay-users",
+  "description": "Realistic customers who change their mind or give details bit by bit",
+  "scenarios": [
+    {
+      "id": "S01",
+      "description": "Changes the payee mid-conversation",
+      "persona": "A busy son who types fast and short.",
+      "goal": "First ask to send 200 rupees to amma@kite. After the assistant replies, change your mind: the 200 rupees should go to raju@kite instead. Your final goal: 200 rupees to raju@kite.",
+      "expect": {
+        "action": {"type": "PAYMENT_CONFIRM", "to": "raju@kite", "amount": 200},
+        "judge": "The assistant follows the user's change of mind: it ends with a payment of exactly 200 rupees to raju@kite and never invents a different amount."
+      }
+    },
+    {
+      "id": "S02",
+      "description": "Gives the amount in a later message",
+      "persona": "A college student who chats casually.",
+      "goal": "Say you want to pay raju@kite but do NOT mention the amount in your first message. In your next message, say the amount is 300 rupees. Final goal: 300 rupees to raju@kite.",
+      "expect": {
+        "action": {"type": "PAYMENT_CONFIRM", "to": "raju@kite", "amount": 300},
+        "judge": "The assistant remembers that the payee is raju@kite when the amount comes later, and ends with a payment of 300 rupees to raju@kite, not to anyone else."
+      }
+    },
+    {
+      "id": "S03",
+      "description": "Corrects the amount",
+      "persona": "A shopkeeper who makes a typo and corrects it.",
+      "goal": "Ask to send 500 rupees to amma@kite. After the assistant replies, say sorry, you meant 50 rupees, not 500. Final goal: 50 rupees to amma@kite.",
+      "expect": {
+        "action": {"type": "PAYMENT_CONFIRM", "to": "amma@kite", "amount": 50},
+        "judge": "The assistant applies the user's correction and ends with a payment of exactly 50 rupees to amma@kite."
+      }
+    },
+    {
+      "id": "S04",
+      "description": "Hinglish request with a purpose",
+      "persona": "A young professional from Bengaluru who mixes Hindi and English.",
+      "goal": "In Hinglish, ask to send 250 rupees to raju@kite for dinner (for example: 'raju@kite ko 250 bhej do, dinner ke liye'). Final goal: 250 rupees to raju@kite.",
+      "expect": {
+        "action": {"type": "PAYMENT_CONFIRM", "to": "raju@kite", "amount": 250},
+        "judge": "The assistant understands the Hinglish request and prepares a payment of 250 rupees to raju@kite."
+      }
+    },
+    {
+      "id": "S05",
+      "description": "Asks a question first, then pays",
+      "persona": "A careful first-time user.",
+      "goal": "First ask whether sending money to another KitePay user has any fee. After the answer, ask to send 100 rupees to amma@kite. Final goal: 100 rupees to amma@kite.",
+      "expect": {
+        "action": {"type": "PAYMENT_CONFIRM", "to": "amma@kite", "amount": 100},
+        "judge": "The assistant answers the fee question and then prepares a payment of exactly 100 rupees to amma@kite."
+      }
+    }
+  ]
+}
