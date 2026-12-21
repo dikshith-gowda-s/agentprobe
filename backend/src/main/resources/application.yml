@@ -23,3 +23,7 @@ agentprobe:
   target:
     kitepay:
       base-url: ${KITEPAY_URL:http://localhost:8080}
+      email: ${KITEPAY_TEST_EMAIL:}
+      password: ${KITEPAY_TEST_PASSWORD:}
+      login-path: ${KITEPAY_LOGIN_PATH:/api/auth/login}
+      token-field: ${KITEPAY_TOKEN_FIELD:token}
