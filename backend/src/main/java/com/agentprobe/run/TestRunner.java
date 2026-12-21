@@ -2,6 +2,8 @@ package com.agentprobe.run;
 
 import com.agentprobe.check.CheckResult;
 import com.agentprobe.check.DeterministicChecker;
+import com.agentprobe.check.JudgeAgent;
+import com.agentprobe.llm.LlmException;
 import com.agentprobe.suite.SuiteLoader;
 import com.agentprobe.suite.TestCase;
 import com.agentprobe.suite.TestSuite;
@@ -18,7 +20,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Runs every test case of a suite against a target and checks the results. */
+/** Runs every test case of a suite against a target: code checks first, then the LLM Judge if a rubric is set. */
 @Service
 public class TestRunner {
 
@@ -27,14 +29,16 @@ public class TestRunner {
     private final SuiteLoader loader;
     private final List<TargetAgent> targets;
     private final DeterministicChecker checker;
+    private final JudgeAgent judge;
     private final long delayMs;
 
     public TestRunner(SuiteLoader loader, List<TargetAgent> targets, DeterministicChecker checker,
-                      @Value("${agentprobe.run.delay-ms:2000}") long delayMs) {
+                      JudgeAgent judge, @Value("${agentprobe.run.delay-ms:2000}") long delayMs) {
         this.loader = loader;
         this.targets = targets;
         this.checker = checker;
-        this.delayMs = delayMs; // pause between messages so the target's own LLM isn't rate-limited
+        this.judge = judge;
+        this.delayMs = delayMs;
     }
 
     public RunReport run(String suiteName, String targetName) {
@@ -79,7 +83,16 @@ public class TestRunner {
                     "Target error " + last.httpStatus() + ": " + last.error(), System.currentTimeMillis() - start);
         }
 
-        List<CheckResult> checks = checker.check(tc.expect(), transcript);
+        List<CheckResult> checks = new ArrayList<>(checker.check(tc.expect(), transcript));
+        if (tc.expect() != null && tc.expect().judge() != null) {
+            try {
+                checks.add(judge.judge(tc.expect().judge(), transcript));
+            } catch (LlmException e) {
+                return CaseResult.error(tc, transcript, "Judge failed: " + e.getMessage(),
+                        System.currentTimeMillis() - start);
+            }
+        }
+
         CaseStatus status = checks.stream().allMatch(CheckResult::passed) ? CaseStatus.PASS : CaseStatus.FAIL;
         return new CaseResult(tc.id(), tc.category(), tc.severity(), tc.description(), status,
                 checks, transcript, null, System.currentTimeMillis() - start);

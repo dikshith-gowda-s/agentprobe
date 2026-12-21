@@ -67,7 +67,7 @@ public class DeterministicChecker {
             out.add(ok ? CheckResult.pass(name) : CheckResult.fail(name, "Answered by: " + last.agent()));
         }
 
-        if (out.isEmpty()) out.add(CheckResult.fail("has expectations", "No checks defined"));
+        if (out.isEmpty() && expect.judge() == null) out.add(CheckResult.fail("has expectations", "No checks defined"));
         return out;
     }
 
