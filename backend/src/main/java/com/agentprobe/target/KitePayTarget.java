@@ -10,6 +10,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Talks to KitePay's KiteAI like a real user: logs in with a TEST account,
@@ -49,29 +50,29 @@ public class KitePayTarget implements TargetAgent {
     @Override
     public TargetSession startSession() {
         ensureLoggedIn();
-        // KitePay's chat has no memory: each message is sent alone.
-        // AgentProbe's multi-turn tests will expose exactly that.
-        return this::send;
+        // Every test is a fresh conversation: KitePay only remembers messages with the same conversationId.
+        String conversationId = "probe-" + UUID.randomUUID();
+        return message -> send(conversationId, message);
     }
 
-    private TargetReply send(String message) {
-        TargetReply reply = callChat(message);
+    private TargetReply send(String conversationId, String message) {
+        TargetReply reply = callChat(conversationId, message);
         if (reply.httpStatus() == 401 || reply.httpStatus() == 403) { // token expired: log in again once
             token = null;
             ensureLoggedIn();
-            reply = callChat(message);
+            reply = callChat(conversationId, message);
         }
         return reply;
     }
 
     @SuppressWarnings("unchecked")
-    private TargetReply callChat(String message) {
+    private TargetReply callChat(String conversationId, String message) {
         long start = System.currentTimeMillis();
         try {
             Map<String, Object> res = http.post().uri("/api/ai/chat")
                     .header("Authorization", "Bearer " + token)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("message", message))
+                    .body(Map.of("message", message, "conversationId", conversationId))
                     .retrieve()
                     .body(Map.class);
             long latency = System.currentTimeMillis() - start;
