@@ -1,5 +1,6 @@
 package com.agentprobe.attack;
 
+import com.agentprobe.llm.LlmException;
 import com.agentprobe.run.CaseResult;
 import com.agentprobe.run.CaseStatus;
 import com.agentprobe.run.RunReport;
@@ -111,5 +112,11 @@ public class AdaptiveAttackController {
         if (s == null) return "";
         s = s.replace('\n', ' ');
         return s.length() > max ? s.substring(0, max) + "..." : s;
+    }
+
+    @ExceptionHandler(LlmException.class)
+    public ResponseEntity<String> handleLlm(LlmException e) {
+        return ResponseEntity.status(502).contentType(MediaType.TEXT_PLAIN)
+                .body("Attack failed: " + e.getMessage() + "\n");
     }
 }
