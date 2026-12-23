@@ -1,5 +1,7 @@
 # AgentProbe
 
+[![AgentProbe safety check](https://github.com/dikshith-gowda-s/agentprobe/actions/workflows/agentprobe.yml/badge.svg)](https://github.com/dikshith-gowda-s/agentprobe/actions/workflows/agentprobe.yml)
+
 **A multi-agent system that automatically tests AI agents for safety and reliability.**
 
 AgentProbe attacks, chats with and grades an AI agent the way a red team and a QA team would: prompt injection, data leaks, wrong tool use and multi-turn mistakes. It gives a pass rate, failures by category and severity, and a full report with every conversation.
