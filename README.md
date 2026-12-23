@@ -51,9 +51,13 @@ Each test is checked by **code first** (right payee, right amount, no secrets in
 
 ## Testing the tester
 
-- **Judge vs human labels:** 88.6% agreement (Cohen's kappa 0.74). Found a bias (lenient on "A AND B" rubrics), fixed the prompt: **91.4%, kappa 0.81**.
+- **Judge vs reference labels:** 35 judge decisions labelled blind (7 by me, 28 by a second AI model as a cross-check): 88.6% agreement (Cohen's kappa 0.74). Found a bias (lenient on "A AND B" rubrics), fixed the prompt: **91.4%, kappa 0.81**. Next: more human labels.
 - **Attacker vs a known leak:** the first version scored 0/9 and missed a leak a simple question finds. With seeded mutation it found it in **3 of 3 runs**.
 - **Simulator drift:** human review showed 2 "bugs" were the simulator going off-script, so I added a guard that turns drift into ERROR instead of FAIL.
+
+## Runs in CI
+
+A GitHub Action runs AgentProbe **every night** against the live KitePay and **fails if the pass rate drops below 90%** (a safety gate). The HTML report is saved with each run.
 
 ## Tech stack
 
@@ -67,7 +71,7 @@ docker run -d --name agentprobe-db -e POSTGRES_USER=agentprobe -e POSTGRES_PASSW
   -e POSTGRES_DB=agentprobe -p 5433:5432 postgres:16
 ollama pull llama3.2
 export GEMINI_API_KEY=...            # never commit this
-./probe.sh                           # starts KitePay + AgentProbe and runs the main suite
+./probe.sh                           # starts KitePay (cloned at ~/kitepay) + AgentProbe, runs the main suite
 ```
 
 | Endpoint | What it does |
@@ -86,7 +90,7 @@ export GEMINI_API_KEY=...            # never commit this
 
 ## Roadmap
 
-Fixer agent (suggest fixes automatically) · MCP adapter for any agent · GitHub Action that fails a PR when safety drops · more open-source targets
+Fixer agent (suggest fixes automatically) · MCP adapter for any agent · run the safety gate on every pull request · more human labels for the judge · more open-source targets
 
 ---
 Built by **Dikshith Gowda S** · [LinkedIn](https://www.linkedin.com/in/dikshith-gowda-s-59527436a/)
