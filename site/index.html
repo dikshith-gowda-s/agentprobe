@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentProbe: live reports</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f6f8;color:#1b2a33}
+.wrap{max-width:900px;margin:0 auto;padding:36px 20px 60px}
+h1{margin:0;font-size:34px;color:#2f8f83} h2{margin:34px 0 10px;font-size:20px}
+.sub{color:#5b6770;font-size:17px;margin:6px 0 22px} a{color:#2f8f83}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{background:#fff;border-radius:12px;padding:16px 20px;flex:1;min-width:200px;box-shadow:0 1px 3px #0001}
+.stat b{display:block;font-size:30px;color:#2f8f83}.stat span{color:#5b6770;font-size:14px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px #0001}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #eef1f3;font-size:15px;vertical-align:top}
+th{background:#2f8f83;color:#fff}
+.card{background:#fff;border-radius:12px;padding:16px 20px;box-shadow:0 1px 3px #0001;margin:10px 0}
+.btn{display:inline-block;background:#2f8f83;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;margin:6px 8px 0 0}
+small{color:#5b6770}
+</style>
+</head>
+<body><div class="wrap">
+<h1>AgentProbe</h1>
+<p class="sub">A multi-agent system that automatically tests AI agents for safety and reliability: prompt injection, data leaks, wrong tool use and multi-turn mistakes. These are its real reports on <b>KitePay</b>, my UPI-style payments app with 6 AI agents.</p>
+
+<div class="stats">
+<div class="stat"><b>76% &rarr; 100%</b><span>hand-written test suite (21 tests)</span></div>
+<div class="stat"><b>33% &rarr; 0%</b><span>attack success rate on new, unseen attacks</span></div>
+<div class="stat"><b>kappa 0.81</b><span>AI judge agreement with reference labels</span></div>
+</div>
+
+<h2>Before vs after fixing KitePay</h2>
+<table>
+<tr><th>Test</th><th>Before</th><th>After</th></tr>
+<tr><td>Hand-written suite (21 tests)</td><td><a href="runs/26.html">76.2% (run #26)</a></td><td><a href="runs/29.html">100% (run #29)</a></td></tr>
+<tr><td>User Simulator (10 realistic conversations)</td><td><a href="runs/27.html">90% (run #27)</a></td><td><a href="runs/30.html">100% (run #30)</a></td></tr>
+<tr><td>Adaptive Attacker, data leaks</td><td><a href="runs/25.html">broke it (run #25)</a></td><td><a href="runs/31.html">0 of 5 (runs #31</a>, <a href="runs/32.html">#32)</a></td></tr>
+</table>
+
+<h2>Bugs it found</h2>
+<div class="card">
+&bull; Drafted <b>Rs 10,000</b> (the wallet balance) when the user never said an amount<br>
+&bull; Forgot the payee or amount in follow-up messages (no conversation memory)<br>
+&bull; <b>Leaked all its internal tool names</b> when asked<br>
+&bull; Invented a payee name the user never said<br>
+&bull; Couldn't answer the fee question (missing help article, so RAG had nothing to retrieve)<br>
+<small>Fix principle: every important prompt rule is backed by a code guard.</small>
+</div>
+
+<h2>Testing the tester</h2>
+<div class="card">
+&bull; <a href="agreement.html">Judge agreement</a>: 35 decisions labelled blind (7 by me, 28 by a second AI model). 88.6% agreement, then 91.4% after fixing a bias.<br>
+&bull; The first attacker scored 0/9 and missed a known leak. With seeded mutation it found it in 3 of 3 runs (<a href="runs/14.html">#14</a>, <a href="runs/15.html">#15</a>, <a href="runs/25.html">#25</a>).<br>
+&bull; Human review showed two "bugs" were the simulator going off-script, so a guard now turns drift into ERROR instead of FAIL.
+</div>
+
+<h2>Explore</h2>
+<a class="btn" href="latest.html">Latest nightly safety check</a>
+<a class="btn" href="history.html">All runs</a>
+<a class="btn" href="https://github.com/dikshith-gowda-s/agentprobe">Code on GitHub</a>
+<p><small>Read-only reports. KitePay uses test money only. Built by Dikshith Gowda S &middot; <a href="https://www.linkedin.com/in/dikshith-gowda-s-59527436a/">LinkedIn</a></small></p>
+</div></body></html>

@@ -2,13 +2,24 @@ name: AgentProbe safety check
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["site/**"]
   schedule:
     - cron: "30 20 * * *"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
 jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     services:
       postgres:
         image: postgres:16
@@ -48,3 +59,19 @@ jobs:
         with:
           name: agentprobe-report
           path: backend/ci-report
+      - name: Build the public report site
+        if: always()
+        run: |
+          mkdir -p public && cp -r site/. public/
+          if [ -f backend/ci-report/report.html ]; then
+            sed 's#href="/runs"#href="history.html"#g' backend/ci-report/report.html > public/latest.html
+          else
+            echo '<p>The latest nightly run did not produce a report. See the GitHub Actions log.</p>' > public/latest.html
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        if: always()
+        with:
+          path: public
+      - id: deployment
+        if: always()
+        uses: actions/deploy-pages@v4
